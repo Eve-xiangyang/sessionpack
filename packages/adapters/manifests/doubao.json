@@ -1,0 +1,16 @@
+{
+  "id": "doubao",
+  "name": "豆包电脑版 MCP 连接器",
+  "homepage": "https://www.doubao.com",
+  "detect": {
+    "bin": [],
+    "config_dirs": ["~/Library/Application Support/Doubao", "~/Library/Application Support/豆包", "~/.doubao"],
+    "rules_files": []
+  },
+  "mcp": {
+    "config": [],
+    "format": "manual-stdio",
+    "server": { "command": "spk", "args": ["mcp", "--stdio"] }
+  },
+  "reliability": { "inbound": "semi", "outbound": "auto" }
+}

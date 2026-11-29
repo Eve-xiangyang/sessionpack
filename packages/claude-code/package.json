@@ -1,0 +1,8 @@
+{
+  "name": "@spk/claude-code",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "tsc -p tsconfig.json" },
+  "dependencies": { "@spk/cli": "workspace:*" }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "@spk/mcp",
+  "version": "0.2.0",
+  "type": "module",
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": { ".": "./dist/src/index.js" },
+  "scripts": { "build": "tsc -p tsconfig.json", "test": "pnpm build && node --test dist/test/*.test.js" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@spk/core": "workspace:*",
+    "@spk/adapters": "workspace:*",
+    "zod": "^3.25.76"
+  }
+}

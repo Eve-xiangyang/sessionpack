@@ -1,0 +1,146 @@
+{
+  "spk_version": "0.1",
+  "id": "01M8K8KEGG5TFVWVS32Z48NRC6",
+  "created_at": "2026-11-29T09:00:00.000Z",
+  "updated_at": "2026-11-29T09:01:10.000Z",
+  "workspace": {
+    "name": "sessionpack-demo",
+    "root": "/tmp/sessionpack-demo",
+    "branch": "main"
+  },
+  "intent": {
+    "goal": "给 SessionPack 实现 M0 核心编译链",
+    "success_criteria": [
+      "events→packet 幂等",
+      "budget 400 不超 480 token"
+    ],
+    "constraints": [
+      "核心路径零 LLM",
+      "不引入 native 依赖"
+    ]
+  },
+  "state": {
+    "phase": "implementing",
+    "current_focus": "写 compile.ts 的截断逻辑",
+    "next_actions": [
+      { "id": "T1", "text": "实现 compile.ts", "owner": "agent", "status": "done" },
+      { "id": "T2", "text": "写 M0 snapshot 测试", "owner": "agent", "status": "todo" }
+    ]
+  },
+  "decisions": [
+    {
+      "id": "D1",
+      "ts": "2026-11-29T09:00:06.000Z",
+      "statement": "用 pnpm workspace 组织 monorepo",
+      "rationale": "core 要被 CLI/MCP/扩展复用",
+      "status": "superseded",
+      "supersedes": null
+    },
+    {
+      "id": "D2",
+      "ts": "2026-11-29T09:00:09.000Z",
+      "statement": "核心编译不调用 LLM",
+      "rationale": "要可复现、能跑快照测试",
+      "status": "active",
+      "supersedes": null
+    },
+    {
+      "id": "D3",
+      "ts": "2026-11-29T09:00:36.000Z",
+      "statement": "改用单包 + 内部目录结构",
+      "rationale": "只有 5 个模块,workspace 配置成本高于收益",
+      "status": "active",
+      "supersedes": "D1"
+    },
+    {
+      "id": "D4",
+      "ts": "2026-11-29T09:01:05.000Z",
+      "statement": "packet.md 用 HTML 注释做机器锚点",
+      "rationale": "渲染与解析共用一套标记",
+      "status": "active",
+      "supersedes": null
+    }
+  ],
+  "attempts": [
+    {
+      "id": "A1",
+      "ts": "2026-11-29T09:00:12.000Z",
+      "what": "用 tiktoken 精确估算 token",
+      "why": "需要 native 编译,CI 装不上",
+      "result": "failed",
+      "evidence": ["npm install 在 linux-arm64 失败"]
+    },
+    {
+      "id": "A2",
+      "ts": "2026-11-29T09:00:15.000Z",
+      "what": "用 wrangler 做本机转发",
+      "why": "需要 Cloudflare 账号登录",
+      "result": "failed",
+      "evidence": []
+    },
+    {
+      "id": "A3",
+      "ts": "2026-11-29T09:00:30.000Z",
+      "what": "用 node:crypto 的 sha256 代替 blake3",
+      "why": "避免 native 依赖",
+      "result": "succeeded",
+      "evidence": []
+    },
+    {
+      "id": "A4",
+      "ts": "2026-11-29T09:01:10.000Z",
+      "what": "直接用 CoBridge 的 .cobridge/AI_CONTEXT.md 格式",
+      "why": "只存最后一份上下文,没有决策和失败记录",
+      "result": "failed",
+      "evidence": ["https://github.com/Winddfall/CoBridge"]
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "statement": "Claude Code hooks 的 stdin JSON 包含 transcript_path、session_id、cwd",
+      "source": "hooks 文档 + 实测",
+      "confidence": "high"
+    },
+    {
+      "id": "F-env",
+      "statement": "Node 版本要求 20+,CI 用 22",
+      "source": "package.json engines",
+      "confidence": "low"
+    }
+  ],
+  "artifacts": [
+    {
+      "kind": "file",
+      "ref": "src/compile.ts",
+      "note": "核心编译入口"
+    }
+  ],
+  "open_questions": ["被截断淘汰的决策,要不要在 md 里留一行提示?"],
+  "archive": {
+    "decisions": [],
+    "attempts": [],
+    "findings": []
+  },
+  "provenance": {
+    "sources": [
+      {
+        "agent": "claude-code",
+        "model": "claude-fable-5-2",
+        "session_id": "sess-m0-demo",
+        "captured_at": "2026-11-29T09:00:45.000Z",
+        "capture_method": "hook"
+      },
+      {
+        "agent": "manual",
+        "captured_at": "2026-11-29T09:01:10.000Z",
+        "capture_method": "manual"
+      }
+    ],
+    "chain": [],
+    "redacted": 0
+  },
+  "payload": {
+    "type": "none"
+  }
+}

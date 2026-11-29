@@ -1,0 +1,24 @@
+{
+  "id": "codex",
+  "name": "Codex CLI",
+  "homepage": "https://github.com/openai/codex",
+  "detect": { "bin": ["codex"], "config_dirs": ["~/.codex"], "rules_files": ["AGENTS.md"] },
+  "hooks": {
+    "config": ["~/.codex/hooks.json", ".codex/hooks.json"],
+    "format": "claude-compatible",
+    "events": {
+      "SessionStart": "session-start",
+      "PostToolUse": "post-tool",
+      "PreCompact": "pre-compact",
+      "Stop": "stop",
+      "SessionEnd": "session-end"
+    },
+    "input": "claude-json",
+    "output": "claude-json",
+    "edit_tools": ["apply_patch", "Edit", "Write", "MultiEdit"],
+    "shell_tools": ["shell", "Bash", "exec_command"]
+  },
+  "rules": { "files": ["AGENTS.md"], "format": "html-comment" },
+  "transcript": { "glob": "~/.codex/sessions/**/*.jsonl", "parser": "codex-jsonl" },
+  "reliability": { "inbound": "auto", "outbound": "auto" }
+}

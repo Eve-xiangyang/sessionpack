@@ -1,0 +1,20 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "spk hook --agent claude-code --event session-start", "timeout": 1 }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Edit|Write|MultiEdit", "hooks": [{ "type": "command", "command": "spk hook --agent claude-code --event post-tool", "timeout": 1 }] },
+      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "spk hook --agent claude-code --event post-tool", "timeout": 1 }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "spk hook --agent claude-code --event stop", "timeout": 1 }] }
+    ],
+    "PreCompact": [
+      { "hooks": [{ "type": "command", "command": "spk hook --agent claude-code --event pre-compact", "timeout": 1 }] }
+    ],
+    "SessionEnd": [
+      { "hooks": [{ "type": "command", "command": "spk hook --agent claude-code --event session-end", "timeout": 1 }] }
+    ]
+  }
+}

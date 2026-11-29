@@ -1,0 +1,48 @@
+{
+  "_note": "spk resume 必须按此顺序追加事件(只校验 type / actor / data,不校验 id 与 ts — 这两者由 --now 与随机 ULID 决定)。",
+  "events": [
+    {
+      "type": "patch.apply",
+      "actor_name": "doubao",
+      "data": {
+        "patch": "<原始 patch 对象,逐字节等价>",
+        "stale": false
+      }
+    },
+    {
+      "type": "decision.add",
+      "actor_name": "doubao",
+      "data": { "statement": "网页端回流只接受 JSON 代码块", "rationale": "散文解析不可靠" }
+    },
+    {
+      "type": "decision.add",
+      "actor_name": "doubao",
+      "data": { "statement": "豆包接入只做导出,不做自动登录", "rationale": "避免 ToS 风险和 cookie 存储" }
+    },
+    {
+      "type": "attempt.add",
+      "actor_name": "doubao",
+      "data": { "what": "让豆包直接输出完整 packet", "why": "token 太大且模型会改字段名", "result": "failed" }
+    },
+    {
+      "type": "finding.add",
+      "actor_name": "doubao",
+      "data": { "statement": "豆包在长系统提示下会丢格式约束,格式示例必须放最后", "confidence": "high" }
+    },
+    {
+      "type": "todo.add",
+      "actor_name": "doubao",
+      "data": { "text": "验证 5 个真实 session 的 patch 解析率", "owner": "agent" }
+    },
+    {
+      "type": "phase.set",
+      "actor_name": "doubao",
+      "data": { "phase": "debugging" }
+    },
+    {
+      "type": "focus.set",
+      "actor_name": "doubao",
+      "data": { "text": "修 patch 解析" }
+    }
+  ]
+}

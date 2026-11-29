@@ -1,0 +1,10 @@
+{
+  "name": "@spk/dsh-plugin",
+  "version": "0.2.0",
+  "type": "module",
+  "main": "./index.js",
+  "exports": { ".": "./index.js" },
+  "files": ["index.js"],
+  "scripts": { "test": "node --test test/*.test.js" },
+  "devDependencies": { "@spk/core": "workspace:*" }
+}

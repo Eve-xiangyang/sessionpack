@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sessionpack.dev/schema/patch.v0.1.schema.json",
+  "title": "SessionPack Patch v0.1",
+  "description": "外部模型(网页/其他 agent)返回的增量更新。只能追加,只能改三个标量。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["spk_version", "base"],
+  "properties": {
+    "spk_version": { "const": "0.1" },
+    "base": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+      "description": "生成此补丁时所见 packet 的 id。不匹配时仍应用,但标记 stale。"
+    },
+    "add": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "decisions": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["statement"],
+            "properties": {
+              "statement": { "type": "string", "minLength": 1, "maxLength": 300 },
+              "rationale": { "type": "string", "maxLength": 300 },
+              "supersedes": { "type": "string", "pattern": "^D[0-9]+$" }
+            }
+          }
+        },
+        "attempts": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["what", "result"],
+            "properties": {
+              "what": { "type": "string", "minLength": 1, "maxLength": 300 },
+              "why": { "type": "string", "maxLength": 300 },
+              "result": { "enum": ["failed", "succeeded", "partial"] }
+            }
+          }
+        },
+        "findings": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["statement"],
+            "properties": {
+              "statement": { "type": "string", "minLength": 1, "maxLength": 300 },
+              "confidence": { "enum": ["high", "low"] }
+            }
+          }
+        },
+        "next_actions": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text"],
+            "properties": {
+              "text": { "type": "string", "minLength": 1, "maxLength": 300 }
+            }
+          }
+        }
+      }
+    },
+    "set": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "只允许这三个标量。不提供 goal 之外的重构能力,避免模型改坏历史。",
+      "properties": {
+        "intent.goal": { "type": "string", "maxLength": 300 },
+        "state.phase": { "enum": ["exploring", "implementing", "debugging", "reviewing", "blocked", "done"] },
+        "state.current_focus": { "type": "string", "maxLength": 300 }
+      }
+    }
+  }
+}

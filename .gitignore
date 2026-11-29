@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.spk/
+coverage/
+.DS_Store
+# 本机注入产物（每次 spk sync 都会变）
+AGENTS.md
+CLAUDE.md

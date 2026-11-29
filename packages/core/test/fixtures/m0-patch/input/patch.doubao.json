@@ -1,0 +1,38 @@
+{
+  "spk_version": "0.1",
+  "base": "01M8K8KEGG5TFVWVS32Z48NRC6",
+  "add": {
+    "decisions": [
+      {
+        "statement": "网页端回流只接受 JSON 代码块",
+        "rationale": "散文解析不可靠"
+      },
+      {
+        "statement": "豆包接入只做导出,不做自动登录",
+        "rationale": "避免 ToS 风险和 cookie 存储"
+      }
+    ],
+    "attempts": [
+      {
+        "what": "让豆包直接输出完整 packet",
+        "why": "token 太大且模型会改字段名",
+        "result": "failed"
+      }
+    ],
+    "findings": [
+      {
+        "statement": "豆包在长系统提示下会丢格式约束,格式示例必须放最后",
+        "confidence": "high"
+      }
+    ],
+    "next_actions": [
+      {
+        "text": "验证 5 个真实 session 的 patch 解析率"
+      }
+    ]
+  },
+  "set": {
+    "state.phase": "debugging",
+    "state.current_focus": "修 patch 解析"
+  }
+}

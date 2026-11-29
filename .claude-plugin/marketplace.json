@@ -1,0 +1,12 @@
+{
+  "name": "sessionpack-local",
+  "owner": { "name": "SessionPack contributors" },
+  "plugins": [
+    {
+      "name": "sessionpack",
+      "source": "./packages/claude-code",
+      "description": "Local-first portable session state, decisions and failed attempts",
+      "version": "0.2.0"
+    }
+  ]
+}

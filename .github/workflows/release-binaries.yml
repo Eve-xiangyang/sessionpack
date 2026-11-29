@@ -1,0 +1,75 @@
+name: release-binaries
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            target: bun-darwin-arm64
+            asset_os: macos
+            asset_arch: arm64
+          - os: macos-13
+            target: bun-darwin-x64
+            asset_os: macos
+            asset_arch: x64
+          - os: ubuntu-22.04
+            target: bun-linux-x64
+            asset_os: linux
+            asset_arch: x64
+          - os: windows-2022
+            target: bun-windows-x64
+            asset_os: win
+            asset_arch: x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm manifests:embed && node scripts/build-binary.mjs
+        env:
+          SPK_TARGET: ${{ matrix.target }}
+          SPK_OS: ${{ matrix.asset_os }}
+          SPK_ARCH: ${{ matrix.asset_arch }}
+      - name: checksum
+        shell: bash
+        run: |
+          f=$(ls dist/spk-${{ matrix.asset_os }}-${{ matrix.asset_arch }}*)
+          node scripts/sha256.mjs "$f" > "$f.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spk-${{ matrix.asset_os }}-${{ matrix.asset_arch }}
+          path: dist/spk-${{ matrix.asset_os }}-${{ matrix.asset_arch }}*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/spk-*
+            scripts/install.sh

@@ -1,0 +1,31 @@
+{
+  "name": "sessionpack",
+  "private": false,
+  "version": "0.2.0",
+  "type": "module",
+  "description": "Local-first portable session state for AI agent handoffs",
+  "license": "MIT",
+  "author": "Eve-xiangyang",
+  "homepage": "https://github.com/Eve-xiangyang/sessionpack#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/Eve-xiangyang/sessionpack.git" },
+  "bugs": { "url": "https://github.com/Eve-xiangyang/sessionpack/issues" },
+  "keywords": ["ai-agent", "mcp", "claude-code", "codex", "session", "context", "handoff", "local-first"],
+  "packageManager": "pnpm@10.28.2",
+  "engines": { "node": ">=20" },
+  "bin": { "spk": "dist/spk.js" },
+  "files": ["dist/spk.js", "dist/spk.js.map", "dist/manifests", "README.md", "docs/schema"],
+  "scripts": {
+    "manifests:embed": "node scripts/embed-manifests.mjs",
+    "build": "pnpm manifests:embed && pnpm -r build && node scripts/build-bundle.mjs",
+    "build:bundle": "pnpm manifests:embed && node scripts/build-bundle.mjs",
+    "build:binary": "pnpm manifests:embed && node scripts/build-binary.mjs",
+    "prepack": "node scripts/embed-manifests.mjs && node scripts/build-bundle.mjs",
+    "test": "pnpm -r test && pnpm build:bundle && node --test test/*.test.mjs",
+    "test:fixtures": "pnpm --filter @spk/core test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.2"
+  }
+}

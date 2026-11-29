@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sessionpack.dev/schema/packet.v0.1.schema.json",
+  "title": "Session Packet v0.1",
+  "description": "由事件流确定性编译出的可移植会话状态快照。编译规则见 fixtures/m0-basic/README.md。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "spk_version", "id", "created_at", "updated_at", "workspace", "intent",
+    "state", "decisions", "attempts", "findings", "artifacts",
+    "open_questions", "archive", "provenance", "payload"
+  ],
+  "properties": {
+    "spk_version": { "const": "0.1" },
+    "id": { "$ref": "#/$defs/ulid" },
+    "created_at": { "$ref": "#/$defs/isots" },
+    "updated_at": { "$ref": "#/$defs/isots" },
+
+    "workspace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "root"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "root": { "type": "string" },
+        "branch": { "type": ["string", "null"] }
+      }
+    },
+
+    "intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["goal", "success_criteria", "constraints"],
+      "properties": {
+        "goal": { "type": "string" },
+        "success_criteria": { "type": "array", "items": { "type": "string" } },
+        "constraints": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phase", "current_focus", "next_actions"],
+      "properties": {
+        "phase": { "enum": ["exploring", "implementing", "debugging", "reviewing", "blocked", "done"] },
+        "current_focus": { "type": "string" },
+        "next_actions": {
+          "type": "array",
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/todo" }
+        }
+      }
+    },
+
+    "decisions": {
+      "type": "array",
+      "maxItems": 30,
+      "items": { "$ref": "#/$defs/decision" }
+    },
+    "attempts": {
+      "type": "array",
+      "maxItems": 30,
+      "items": { "$ref": "#/$defs/attempt" }
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 50,
+      "items": { "$ref": "#/$defs/finding" }
+    },
+    "artifacts": {
+      "type": "array",
+      "maxItems": 50,
+      "items": { "$ref": "#/$defs/artifact" }
+    },
+    "open_questions": { "type": "array", "items": { "type": "string" } },
+
+    "archive": {
+      "description": "超出 section 上限被淘汰的条目。不参与渲染,但保留以备恢复。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["decisions", "attempts", "findings"],
+      "properties": {
+        "decisions": { "type": "array", "items": { "$ref": "#/$defs/decision" } },
+        "attempts": { "type": "array", "items": { "$ref": "#/$defs/attempt" } },
+        "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } }
+      }
+    },
+
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sources", "chain", "redacted"],
+      "properties": {
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
+        "chain": { "type": "array", "items": { "$ref": "#/$defs/chainEntry" } },
+        "redacted": { "type": "integer", "minimum": 0 }
+      }
+    },
+
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["none", "transcript"] },
+        "path": { "type": "string" },
+        "hash": { "$ref": "#/$defs/sha256" }
+      }
+    }
+  },
+
+  "$defs": {
+    "ulid": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "isots": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^sha256:[A-Za-z0-9+/=_-]{16,}$"
+    },
+    "todo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text", "owner", "status"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^T[0-9]+$" },
+        "text": { "type": "string" },
+        "owner": { "enum": ["agent", "human"] },
+        "status": { "enum": ["todo", "doing", "done"] }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "ts", "statement", "rationale", "status", "supersedes"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^D[0-9]+$" },
+        "ts": { "$ref": "#/$defs/isots" },
+        "statement": { "type": "string", "minLength": 1 },
+        "rationale": { "type": "string" },
+        "status": { "enum": ["active", "superseded"] },
+        "supersedes": { "type": ["string", "null"] }
+      }
+    },
+    "attempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "ts", "what", "why", "result", "evidence"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^A[0-9]+$" },
+        "ts": { "$ref": "#/$defs/isots" },
+        "what": { "type": "string", "minLength": 1 },
+        "why": { "type": "string" },
+        "result": { "enum": ["failed", "succeeded", "partial"] },
+        "evidence": { "type": "array", "items": { "type": "string" } },
+        "repeats": {
+          "type": "integer",
+          "minimum": 2,
+          "description": "窗口内被合并的重复次数；仅在 >1 时出现。事件流仍保留每一条原始事件。"
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "statement", "source", "confidence"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^(F[0-9]+|[A-Za-z][A-Za-z0-9_-]{1,31})$" },
+        "statement": { "type": "string", "minLength": 1 },
+        "source": { "type": "string" },
+        "confidence": { "enum": ["high", "low"] }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "ref", "note"],
+      "properties": {
+        "kind": { "enum": ["file", "url", "command", "snippet"] },
+        "ref": { "type": "string", "minLength": 1 },
+        "note": { "type": "string" },
+        "hash": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agent", "captured_at", "capture_method"],
+      "properties": {
+        "agent": { "type": "string", "minLength": 1 },
+        "model": { "type": "string" },
+        "session_id": { "type": "string" },
+        "message_range": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "captured_at": { "$ref": "#/$defs/isots" },
+        "capture_method": { "enum": ["hook", "mcp", "extension", "manual", "import"] }
+      }
+    },
+    "chainEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "by", "at", "prev", "self"],
+      "properties": {
+        "op": { "enum": ["compile", "merge", "patch", "import"] },
+        "by": { "type": "string" },
+        "at": { "$ref": "#/$defs/isots" },
+        "prev": { "type": ["string", "null"] },
+        "self": { "$ref": "#/$defs/sha256" }
+      }
+    }
+  }
+}

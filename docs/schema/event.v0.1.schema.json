@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sessionpack.dev/schema/event.v0.1.schema.json",
+  "title": "SessionPack Event v0.1",
+  "description": "events/<actor>.jsonl 中的一行。append-only,永不修改。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "id", "ts", "actor", "type", "data"],
+  "properties": {
+    "v": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "ts": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "name"],
+      "properties": {
+        "kind": { "enum": ["agent", "human", "system"] },
+        "name": { "type": "string", "minLength": 1 },
+        "model": { "type": "string" }
+      }
+    },
+    "type": {
+      "enum": [
+        "goal.set", "phase.set", "focus.set",
+        "decision.add", "attempt.add", "finding.add",
+        "todo.add", "todo.done", "artifact.add", "question.add",
+        "turn.capture", "packet.import", "patch.apply", "note"
+      ]
+    },
+    "data": { "type": "object" },
+    "caused_by": { "type": "string" },
+    "session_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "agent": { "type": "string" },
+        "session_id": { "type": "string" },
+        "capture_method": { "enum": ["hook", "mcp", "extension", "manual", "import"] }
+      }
+    }
+  },
+  "allOf": [
+    { "if": { "properties": { "type": { "const": "goal.set" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/goalSet" } } } },
+    { "if": { "properties": { "type": { "const": "phase.set" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/phaseSet" } } } },
+    { "if": { "properties": { "type": { "const": "focus.set" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/focusSet" } } } },
+    { "if": { "properties": { "type": { "const": "decision.add" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/decisionAdd" } } } },
+    { "if": { "properties": { "type": { "const": "attempt.add" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/attemptAdd" } } } },
+    { "if": { "properties": { "type": { "const": "finding.add" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/findingAdd" } } } },
+    { "if": { "properties": { "type": { "const": "todo.add" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/todoAdd" } } } },
+    { "if": { "properties": { "type": { "const": "todo.done" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/todoDone" } } } },
+    { "if": { "properties": { "type": { "const": "artifact.add" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/artifactAdd" } } } },
+    { "if": { "properties": { "type": { "const": "question.add" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/questionAdd" } } } },
+    { "if": { "properties": { "type": { "const": "turn.capture" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/turnCapture" } } } },
+    { "if": { "properties": { "type": { "const": "packet.import" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/packetImport" } } } },
+    { "if": { "properties": { "type": { "const": "patch.apply" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/patchApply" } } } },
+    { "if": { "properties": { "type": { "const": "note" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/noteData" } } } }
+  ],
+
+  "$defs": {
+    "goalSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["goal"],
+      "properties": {
+        "goal": { "type": "string", "minLength": 1 },
+        "success_criteria": { "type": "array", "items": { "type": "string" } },
+        "constraints": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "phaseSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phase"],
+      "properties": {
+        "phase": { "enum": ["exploring", "implementing", "debugging", "reviewing", "blocked", "done"] }
+      }
+    },
+    "focusSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": { "text": { "type": "string" } }
+    },
+    "decisionAdd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["statement"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^D[0-9]+$" },
+        "statement": { "type": "string", "minLength": 1 },
+        "rationale": { "type": "string" },
+        "supersedes": { "type": "string", "pattern": "^D[0-9]+$" }
+      }
+    },
+    "attemptAdd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["what", "why", "result"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^A[0-9]+$" },
+        "what": { "type": "string", "minLength": 1 },
+        "why": { "type": "string" },
+        "result": { "enum": ["failed", "succeeded", "partial"] },
+        "evidence": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "findingAdd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["statement"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^(F[0-9]+|[A-Za-z][A-Za-z0-9_-]{1,31})$" },
+        "statement": { "type": "string", "minLength": 1 },
+        "source": { "type": "string" },
+        "confidence": { "enum": ["high", "low"] }
+      }
+    },
+    "todoAdd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "owner": { "enum": ["agent", "human"] }
+      }
+    },
+    "todoDone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": { "id": { "type": "string", "pattern": "^T[0-9]+$" } }
+    },
+    "artifactAdd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "ref"],
+      "properties": {
+        "kind": { "enum": ["file", "url", "command", "snippet"] },
+        "ref": { "type": "string", "minLength": 1 },
+        "note": { "type": "string" }
+      }
+    },
+    "questionAdd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": { "text": { "type": "string", "minLength": 1 } }
+    },
+    "turnCapture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "text"],
+      "properties": {
+        "role": { "enum": ["user", "assistant", "system", "tool"] },
+        "text": { "type": "string" },
+        "ref": { "type": "string" }
+      }
+    },
+    "packetImport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["packet"],
+      "properties": { "packet": { "type": "object" } }
+    },
+    "patchApply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["patch"],
+      "properties": {
+        "patch": { "type": "object" },
+        "stale": { "type": "boolean" }
+      }
+    },
+    "noteData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": { "text": { "type": "string" } }
+    }
+  }
+}

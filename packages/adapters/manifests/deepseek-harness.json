@@ -1,0 +1,8 @@
+{
+  "id": "deepseek-harness",
+  "name": "DeepSeek Harness",
+  "homepage": "https://github.com/deepseek-ai/dsh",
+  "detect": { "bin": ["dsh"], "config_dirs": ["~/.dsh"], "rules_files": ["AGENTS.md"] },
+  "rules": { "files": ["AGENTS.md"], "format": "html-comment" },
+  "reliability": { "inbound": "auto", "outbound": "semi" }
+}
