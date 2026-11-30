@@ -96,14 +96,42 @@ function keepRecent<T>(items: T[], limit: number): { kept: T[]; archived: T[] } 
     : { kept: items.slice(items.length - limit), archived: items.slice(0, items.length - limit) };
 }
 
+function attemptClassKey(what: string): string {
+  return what.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim().split(" ").slice(0, 3).join(" ");
+}
+
 function retainAttempts(attempts: Attempt[]): { kept: Attempt[]; archived: Attempt[] } {
   if (attempts.length <= 30) return { kept: attempts, archived: [] };
-  const failed = attempts.filter((attempt) => attempt.result === "failed");
-  if (failed.length > 30) throw new Error("失败 attempts 超过 30 条；规范要求失败项免淘汰且 packet 上限为 30，需人工归档");
-  const keep = new Set(failed);
-  const remaining = attempts.filter((attempt) => !keep.has(attempt));
-  for (const attempt of remaining.slice(-(30 - failed.length))) keep.add(attempt);
-  return { kept: attempts.filter((attempt) => keep.has(attempt)), archived: attempts.filter((attempt) => !keep.has(attempt)) };
+  const grouped: Attempt[] = [];
+  const failedClasses = new Map<string, Attempt>();
+  for (const attempt of attempts) {
+    if (attempt.result !== "failed") {
+      grouped.push(attempt);
+      continue;
+    }
+    const key = attemptClassKey(attempt.what) || "(empty)";
+    const existing = failedClasses.get(key);
+    if (!existing) {
+      const representative = { ...attempt, evidence: [...attempt.evidence], repeats: attempt.repeats };
+      failedClasses.set(key, representative);
+      grouped.push(representative);
+      continue;
+    }
+    const added = attempt.repeats ?? 1;
+    existing.repeats = (existing.repeats ?? 1) + added;
+    for (const evidence of attempt.evidence) if (!existing.evidence.includes(evidence)) existing.evidence.push(evidence);
+  }
+  if (grouped.length <= 30) return { kept: grouped, archived: [] };
+
+  const failed = grouped.filter((attempt) => attempt.result === "failed");
+  const others = grouped.filter((attempt) => attempt.result !== "failed");
+  const keptFailed = failed.length <= 30 ? failed : failed.slice(-30);
+  const keptSet = new Set(keptFailed);
+  for (const attempt of others.slice(-(30 - keptFailed.length))) keptSet.add(attempt);
+  return {
+    kept: grouped.filter((attempt) => keptSet.has(attempt)),
+    archived: grouped.filter((attempt) => !keptSet.has(attempt)),
+  };
 }
 
 export function compile(input: CompileInput): CompileResult {

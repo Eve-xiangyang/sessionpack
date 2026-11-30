@@ -1,4 +1,4 @@
-# SessionPack v0.2
+# SessionPack
 
 把一段 AI agent 会话编译成可移植的本地状态：目标、决策、失败尝试、环境事实、产出物和下一步。核心编译是确定性纯函数，不调用 LLM。
 
@@ -152,6 +152,22 @@ diff -u "$FIXTURE/expected/packet.t2.md" /tmp/spk.t2.md
 - attempts 按 failed → partial → succeeded 渲染，但编号仍按时间序；
 - 三档渲染、token 估算、超预算降档和 RFC 8785/JCS 内容摘要；
 - 同样输入重复编译结果一致。
+
+## v0.3：.spkb 导出与导入
+
+```bash
+spk export [--out snapshot.spkb] [--since 2026-11-29T00:00:00.000Z] [--no-redact]
+spk import snapshot.spkb [--dry-run] [--into current|new]
+```
+
+- 包是确定性 tar.gz；同一输入两次导出字节一致
+- `bundle.json` 记录每个文件的 SHA-256
+- 默认强制脱敏，`--no-redact` 才会保留原文
+- 导入按事件 ID 去重；重复导入返回 `imported=0`
+- `--dry-run` 不创建事件或 packet
+- `--into new` 在当前工作区创建新 packet 后导入
+
+`merge` 尚未实现，本轮只交付 M1 的 export/import。
 
 ## 工作区使用
 

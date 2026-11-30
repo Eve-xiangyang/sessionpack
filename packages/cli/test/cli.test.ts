@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
@@ -28,6 +28,50 @@ test("CLI reproduces all three golden markdown files and validates", () => {
   const validation = run(["validate", "-C", input]);
   assert.equal(validation.status, 0, validation.stderr);
   assert.deepStrictEqual(JSON.parse(validation.stdout), { eventCount: 19, idempotent: true, chainValid: true });
+});
+
+test("export and import are deterministic, redacted, and idempotent", () => {
+  const source = temporaryInput();
+  const bundle = join(source, "snapshot.spkb");
+  const exported = run(["export", "-C", source, "--out", bundle, "--json"]);
+  assert.equal(exported.status, 0, exported.stderr);
+  const summary = JSON.parse(exported.stdout);
+  assert.deepStrictEqual({ events: summary.events, decisions: summary.decisions, attempts: summary.attempts }, { events: 19, decisions: 4, attempts: 4 });
+  const secondBundle = join(source, "snapshot2.spkb");
+  assert.equal(run(["export", "-C", source, "--out", secondBundle, "--json"]).status, 0);
+  assert.deepStrictEqual(readFileSync(bundle), readFileSync(secondBundle));
+
+  const target = temporaryInput();
+  rmSync(join(target, "events"), { recursive: true, force: true });
+  const first = run(["import", "-C", target, bundle, "--json"]);
+  assert.equal(first.status, 0, first.stderr);
+  assert.equal(JSON.parse(first.stdout).imported, 19);
+  const again = run(["import", "-C", target, bundle, "--json"]);
+  assert.equal(again.status, 0, again.stderr);
+  assert.deepStrictEqual(JSON.parse(again.stdout), { imported: 0, skipped: 19, packet_id: "01M8K8KEGG5TFVWVS32Z48NRC6", dry_run: false, target: "current" });
+  assert.equal(run(["validate", "-C", target]).status, 0);
+
+  const dryTarget = temporaryInput();
+  rmSync(join(dryTarget, "events"), { recursive: true, force: true });
+  const dry = run(["import", "-C", dryTarget, bundle, "--dry-run", "--json"]);
+  assert.equal(dry.status, 0, dry.stderr);
+  assert.equal(JSON.parse(dry.stdout).imported, 19);
+  assert.equal(existsSync(join(dryTarget, "events")), false);
+});
+
+test("show --all lists archived attempts without throwing", () => {
+  const root = mkdtempSync(join(tmpdir(), "spk-show-all-"));
+  const store = SessionStore.initialize(root);
+  store.appendMany("manual", [{ type: "goal.set", data: { goal: "archive" } }]);
+  store.appendMany("manual", Array.from({ length: 50 }, (_, index) => ({
+    type: "attempt.add" as const,
+    data: { what: `unique-${index} command`, why: `reason ${index}`, result: "failed" as const },
+  })));
+  const result = run(["show", "-C", root, "--budget", "5000", "--all"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /另有 20 条失败已归档/);
+  assert.match(result.stdout, /## 归档/);
+  assert.match(result.stdout, /unique-0 command/);
 });
 
 test("resume appends eight ordered events and recompiles", () => {

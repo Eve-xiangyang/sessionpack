@@ -1,0 +1,6 @@
+{
+  "__event": "session-start",
+  "hook_event_name": "SessionStart",
+  "cwd": "__WORKSPACE__",
+  "session_id": "fixture-codex-session"
+}

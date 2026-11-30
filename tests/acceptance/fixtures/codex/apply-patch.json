@@ -1,0 +1,13 @@
+{
+  "__event": "post-tool",
+  "hook_event_name": "PostToolUse",
+  "cwd": "__WORKSPACE__",
+  "session_id": "fixture-codex-session",
+  "tool_name": "apply_patch",
+  "tool_input": {
+    "input": "*** Begin Patch\n*** Update File: src/acceptance-codex.ts\n*** End Patch"
+  },
+  "tool_response": {
+    "ok": true
+  }
+}

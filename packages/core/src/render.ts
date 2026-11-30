@@ -60,12 +60,15 @@ export function renderPacket(packet: Packet, budget = 1000, requestedTier?: Tier
 
     const rank = { failed: 0, partial: 1, succeeded: 2 } as const;
     const attempts = [...packet.attempts].sort((a, b) => rank[a.result] - rank[b.result] || a.ts.localeCompare(b.ts));
-    sections.push(section("试过但不要重复", attempts.map((attempt) => {
+    const attemptLines = attempts.map((attempt) => {
       const repeat = attempt.repeats && attempt.repeats > 1 ? ` (重复 ${attempt.repeats} 次)` : "";
       if (attempt.result === "failed") return `- ${attempt.id} ✗ ${flat(attempt.what)}${attempt.why ? ` —— 失败原因: ${flat(attempt.why)}` : ""}${repeat}`;
       if (attempt.result === "partial") return `- ${attempt.id} ◐ ${flat(attempt.what)} —— 部分有效${attempt.why ? `(${flat(attempt.why)})` : ""}${repeat}`;
       return `- ${attempt.id} ✓ ${flat(attempt.what)} —— 已完成${attempt.why ? `(${flat(attempt.why)})` : ""},不要重做${repeat}`;
-    })));
+    });
+    const archivedFailures = packet.archive.attempts.filter((attempt) => attempt.result === "failed").length;
+    if (archivedFailures) attemptLines.push(`- 另有 ${archivedFailures} 条失败已归档(历史同类),运行 \`spk show --all\` 查看`);
+    sections.push(section("试过但不要重复", attemptLines));
 
     const findings = packet.findings
       .filter((finding) => tier === "T2" || finding.confidence === "high")

@@ -9,7 +9,7 @@ import { actorSchema, parseEvent, workspaceSchema, type Actor, type CaptureMetho
 
 function readJson<T>(path: string): T { return JSON.parse(readFileSync(path, "utf8")) as T; }
 function writeJson(path: string, value: unknown): void { writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, "utf8"); }
-function actorFile(actor: string): string {
+export function eventShardName(actor: string): string {
   if (actor === "manual") return "manual.jsonl";
   const safe = actor.replace(/[^A-Za-z0-9_-]/g, "-").slice(0, 60) || "actor";
   let hash = 2166136261;
@@ -71,20 +71,22 @@ export class SessionStore {
   }
 
   static create(workspaceDir: string, goal?: string): SessionStore {
-    const root = resolve(workspaceDir);
-    const existing = SessionStore.resolve(root);
-    const spkRoot = existing.spkRoot ?? join(root, ".spk");
+    const store = SessionStore.createFromStore(SessionStore.resolve(resolve(workspaceDir)));
+    if (goal) store.appendMany("manual", [{ type: "goal.set", data: { goal } }]);
+    return store;
+  }
+
+  static createFromStore(existing: SessionStore): SessionStore {
+    if (!existing.spkRoot) throw new Error("当前 packet 不在 .spk 工作区中，无法新建 packet");
     const id = newUlid();
-    const packetDir = join(spkRoot, "packets", id);
+    const packetDir = join(existing.spkRoot, "packets", id);
     mkdirSync(join(packetDir, "events"), { recursive: true });
     mkdirSync(join(packetDir, "blobs"), { recursive: true });
     const workspace = existing.workspace();
     writeJson(join(packetDir, "workspace.json"), workspace);
     writeJson(join(packetDir, "HEAD.json"), { current: id });
-    writeJson(join(spkRoot, "HEAD.json"), { current: id });
-    const store = new SessionStore(packetDir, spkRoot);
-    if (goal) store.appendMany("manual", [{ type: "goal.set", data: { goal } }]);
-    return store;
+    writeJson(join(existing.spkRoot, "HEAD.json"), { current: id });
+    return new SessionStore(packetDir, existing.spkRoot);
   }
 
   packetId(): string { return readJson<{ current: string }>(join(this.packetDir, "HEAD.json")).current; }
@@ -117,11 +119,29 @@ export class SessionStore {
     })) as Event[];
     for (const event of events) parseEvent(event);
     if (events.length) {
-      const path = join(this.packetDir, "events", actorFile(actorName));
+      const path = join(this.packetDir, "events", eventShardName(actorName));
       mkdirSync(dirname(path), { recursive: true });
       appendFileSync(path, `${events.map((event) => JSON.stringify(event)).join("\n")}\n`, { encoding: "utf8", mode: 0o600 });
     }
     return events;
+  }
+
+  appendExistingEvents(events: Event[]): number {
+    if (!events.length) return 0;
+    for (const event of events) parseEvent(event);
+    const groups = new Map<string, Event[]>();
+    for (const event of events) {
+      const name = eventShardName(event.actor.name);
+      const group = groups.get(name) ?? [];
+      group.push(event);
+      groups.set(name, group);
+    }
+    for (const [name, group] of groups) {
+      const path = join(this.packetDir, "events", name);
+      mkdirSync(dirname(path), { recursive: true });
+      appendFileSync(path, `${group.map((event) => JSON.stringify(event)).join("\n")}\n`, { encoding: "utf8", mode: 0o600 });
+    }
+    return events.length;
   }
 
   compile(options: { budget?: number; tier?: "T0" | "T1" | "T2"; by?: string; captureMethodFor?: (event: Event) => CaptureMethod } = {}): CompileResult {

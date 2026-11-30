@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Command } from "commander";
-import { expandPatch, parsePatchText, PatchInputError, redactText, SessionStore, type EventSpec, type Packet } from "@spk/core";
+import { expandPatch, exportBundle, importBundleFile, parsePatchText, PatchInputError, redactText, SessionStore, sha256, type EventSpec, type Packet } from "@spk/core";
 import {
   autoSyncRules,
   CANONICAL_EVENTS,
@@ -117,7 +117,7 @@ export function createProgram(): Command {
       if (!options.out) process.stdout.write(content);
     });
 
-  program.command("show").description("显示当前 packet").option("--budget <tokens>", "预算", integer, 1000).option("--diff")
+  program.command("show").description("显示当前 packet").option("--budget <tokens>", "预算", integer, 1000).option("--diff").option("--all", "显示归档项")
     .action((options) => {
       const current = store(program);
       const previousPath = resolve(current.packetDir, "packet.json");
@@ -131,6 +131,7 @@ export function createProgram(): Command {
         if (added.length) process.stdout.write(`新增决策：${added.map((item) => item.id).join(", ")}\n`);
       }
       process.stdout.write(result.markdown);
+      if (options.all) process.stdout.write(`\n## 归档\n\n\`\`\`json\n${JSON.stringify(result.packet.archive, null, 2)}\n\`\`\`\n`);
     });
 
   program.command("status").description("一行状态").action(() => {
@@ -166,6 +167,37 @@ export function createProgram(): Command {
       autoRefreshRules(program.opts().directory ?? process.cwd());
       const output = { applied: events.length, stale: patch.base !== current.packetId(), packet_id: current.packetId() };
       process.stdout.write(program.opts().json ? `${JSON.stringify(output)}\n` : `已应用 ${events.length} 条事件${output.stale ? "（stale）" : ""}\n`);
+    });
+
+  program.command("export").description("导出确定性 .spkb 会话包")
+    .option("--out <path>", "输出文件").option("--since <ts>", "只导出该 ISO 时间之后的事件")
+    .option("--no-redact", "关闭默认脱敏（不推荐）")
+    .action((options) => {
+      const current = store(program);
+      const result = exportBundle(current, { since: options.since, redact: options.redact });
+      const target = resolve(options.out ?? join(program.opts().directory ?? process.cwd(), result.filename));
+      writeFileSync(target, result.buffer, { mode: 0o600 });
+      const output = {
+        path: target,
+        packet_id: result.metadata.packet_id,
+        events: result.metadata.counts.events,
+        decisions: result.metadata.counts.decisions,
+        attempts: result.metadata.counts.attempts,
+        redacted: result.metadata.redacted,
+        sha256: sha256(result.buffer),
+      };
+      process.stdout.write(program.opts().json ? `${JSON.stringify(output)}\n` : `已导出：${target}\n事件 ${output.events} · 决策 ${output.decisions} · 尝试 ${output.attempts} · 脱敏 ${output.redacted}\n`);
+    });
+
+  program.command("import").description("导入 .spkb 会话包").argument("<file>")
+    .option("--dry-run", "只打印摘要，不写事件").option("--into <mode>", "current|new", "current")
+    .action((file: string, options) => {
+      if (!["current", "new"].includes(options.into)) throw new Error("--into 只能是 current 或 new");
+      const result = importBundleFile(resolve(file), store(program), { dryRun: options.dryRun, into: options.into });
+      if (!options.dryRun) autoRefreshRules(program.opts().directory ?? process.cwd());
+      process.stdout.write(program.opts().json
+        ? `${JSON.stringify(result)}\n`
+        : `${result.dry_run ? "将导入" : "已导入"} ${result.imported} 条，跳过 ${result.skipped} 条，packet=${result.packet_id}\n`);
     });
 
   program.command("hook").description("统一 hook 入口（失败不阻塞宿主）")

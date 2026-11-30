@@ -6,6 +6,17 @@ import test from "node:test";
 import { compile, redactText, SessionStore, UlidFactory, type Event, type Workspace } from "../src/index.js";
 
 const workspace: Workspace = { name: "limits", root: "/tmp/limits", branch: null };
+function failedEvents(count: number, what: (index: number) => string): Event[] {
+  const factory = new UlidFactory();
+  return Array.from({ length: count }, (_, index) => {
+    const ts = new Date(Date.UTC(2026, 0, 1, 0, index, 0)).toISOString();
+    return {
+      v: 1, id: factory.next(ts), ts, actor: { kind: "human", name: "manual" }, type: "attempt.add",
+      data: { what: what(index), why: `reason ${index}`, result: "failed" },
+    } as Event;
+  });
+}
+
 function eventsFor(attempts: number): Event[] {
   const factory = new UlidFactory();
   return Array.from({ length: attempts }, (_, index) => {
@@ -22,6 +33,37 @@ test("failed attempts are retained when old successful attempts are archived", (
   assert.equal(result.packet.attempts.length, 30);
   assert.equal(result.packet.archive.attempts.length, 1);
   assert.ok(result.packet.attempts.some((attempt) => attempt.id === "A1" && attempt.result === "failed"));
+});
+
+test("attempts never throw and compress failures by class", () => {
+  const grouped = compile({
+    events: failedEvents(50, () => "same failure command"),
+    packetId: "01M8K8KEGG5TFVWVS32Z48NRC6",
+    workspace,
+    budget: 5000,
+  });
+  assert.equal(grouped.packet.attempts.length, 1);
+  assert.equal(grouped.packet.attempts[0].repeats, 50);
+  assert.equal(grouped.packet.archive.attempts.length, 0);
+
+  const distinct = compile({
+    events: failedEvents(20, (index) => `unique-${index} command`),
+    packetId: "01M8K8KEGG5TFVWVS32Z48NRC6",
+    workspace,
+    budget: 5000,
+  });
+  assert.equal(distinct.packet.attempts.length, 20);
+  assert.equal(distinct.packet.archive.attempts.length, 0);
+
+  const capped = compile({
+    events: failedEvents(50, (index) => `unique-${index} command`),
+    packetId: "01M8K8KEGG5TFVWVS32Z48NRC6",
+    workspace,
+    budget: 5000,
+  });
+  assert.equal(capped.packet.attempts.length, 30);
+  assert.equal(capped.packet.archive.attempts.length, 20);
+  assert.match(capped.markdown, /另有 20 条失败已归档/);
 });
 
 test("redaction masks common credentials and home paths", () => {

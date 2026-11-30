@@ -1,0 +1,6 @@
+{
+  "__event": "pre-compact",
+  "hook_event_name": "PreCompact",
+  "cwd": "__WORKSPACE__",
+  "session_id": "fixture-claude-session"
+}

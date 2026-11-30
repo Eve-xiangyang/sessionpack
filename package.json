@@ -21,6 +21,7 @@
     "build:binary": "pnpm manifests:embed && node scripts/build-binary.mjs",
     "prepack": "node scripts/embed-manifests.mjs && node scripts/build-bundle.mjs",
     "test": "pnpm -r test && pnpm build:bundle && node --test test/*.test.mjs",
+    "test:acceptance": "pnpm build && node tests/acceptance/run.mjs",
     "test:fixtures": "pnpm --filter @spk/core test"
   },
   "devDependencies": {

@@ -1,0 +1,13 @@
+{
+  "__event": "post-tool",
+  "hook_event_name": "PostToolUse",
+  "cwd": "__WORKSPACE__",
+  "session_id": "fixture-claude-session",
+  "tool_name": "Edit",
+  "tool_input": {
+    "file_path": "src/acceptance-claude.ts"
+  },
+  "tool_response": {
+    "ok": true
+  }
+}

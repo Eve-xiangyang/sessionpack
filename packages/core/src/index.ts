@@ -6,4 +6,5 @@ export * from "./canonical.js";
 export * from "./clock.js";
 export * from "./store.js";
 export * from "./patch.js";
+export * from "./bundle.js";
 export * from "./redact.js";

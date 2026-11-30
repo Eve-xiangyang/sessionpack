@@ -1,0 +1,14 @@
+{
+  "__event": "post-tool",
+  "hook_event_name": "PostToolUse",
+  "cwd": "__WORKSPACE__",
+  "session_id": "fixture-codex-session",
+  "tool_name": "shell",
+  "tool_input": {
+    "command": "cat /definitely/not/here/acceptance"
+  },
+  "tool_response": {
+    "exit_code": 1,
+    "stderr": "cat: /definitely/not/here/acceptance: No such file or directory"
+  }
+}
